@@ -24,12 +24,40 @@
             <button id="reset" type="button">New game</button>
             <button id="space-toggle" type="button" aria-pressed="false" aria-controls="board">Space viewer</button>
             <div id="space-legend" class="space-legend" hidden>
-              <span><i class="dot dot-white-control"></i> White's control</span>
-              <span><i class="dot dot-black-control"></i> Black's control</span>
-              <span><i class="dot dot-contested"></i> Shared control (mixed color)</span>
-              <p>Stronger shading means more controlling pieces. Hover over a square for counts. Shows attacks and defenses, not legal moves.</p>
+              <p id="space-preview-label" class="space-preview-label" aria-live="polite" hidden></p>
+              <table class="space-summary" aria-label="Controlled squares" aria-live="polite">
+                <thead>
+                  <tr>
+                    <th scope="col" aria-label="Side"></th>
+                    <th scope="col" title="Controlled squares">Total</th>
+                    <th scope="col" title="Empty squares">Empty</th>
+                    <th scope="col" title="Squares with a pawn of either color" aria-label="Squares with a pawn of either color">♟</th>
+                    <th scope="col" title="Squares with another piece of either color" aria-label="Squares with another piece of either color">Other</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr id="space-either-summary"><th scope="row" title="Either side, counted once" aria-label="Either side">All</th><td></td><td></td><td></td><td></td></tr>
+                  <tr id="space-white-summary"><th scope="row" title="White" aria-label="White"><i class="dot dot-white-control" aria-hidden="true"></i></th><td></td><td></td><td></td><td></td></tr>
+                  <tr id="space-black-summary"><th scope="row" title="Black" aria-label="Black"><i class="dot dot-black-control" aria-hidden="true"></i></th><td></td><td></td><td></td><td></td></tr>
+                </tbody>
+              </table>
+              <p>Shared: both sides, once in All. Darker = more attackers.</p>
+              <p>Attacks and defenses, not legal moves. Hover for counts.</p>
             </div>
           </div>
+          <section class="inspector-card" aria-labelledby="inspector-heading">
+            <p class="eyebrow">Position insights</p>
+            <h2 id="inspector-heading">Square inspector</h2>
+            <div aria-live="polite" aria-atomic="true">
+              <p id="inspector-summary">Click a square to inspect it.</p>
+              <div id="inspector-results" hidden>
+                <p id="inspector-white"></p>
+                <p id="inspector-black"></p>
+              </div>
+            </div>
+            <button id="inspect-toggle" type="button" aria-pressed="false" aria-controls="board">Inspect only</button>
+            <p class="inspector-hint">W and B mark attacking pieces. Inspect only prevents moves while examining squares. Attacks include defenses and pinned pieces, not just legal moves.</p>
+          </section>
           <section class="tactics-card" aria-labelledby="tactics-heading">
             <p class="eyebrow">Position insights</p>
             <h2 id="tactics-heading">Tactics</h2>
