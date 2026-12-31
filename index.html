@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101820" />
+    <title>Chess Game</title>
+  </head>
+  <body>
+    <main class="app">
+      <section class="hero">
+        <p class="eyebrow">Two-player browser chess</p>
+        <h1>Make your move.</h1>
+        <p class="intro">Click a piece, then choose a highlighted square.</p>
+      </section>
+
+      <section class="game-layout" aria-label="Chess game">
+        <div id="board" class="board" role="grid" aria-label="Chess board"></div>
+        <aside class="sidebar">
+          <div class="status-card">
+            <p class="eyebrow">Game status</p>
+            <h2 id="status">White to move</h2>
+            <p id="last-move" class="last-move">No moves yet</p>
+            <button id="reset" type="button">New game</button>
+          </div>
+          <div class="legend">
+            <span><i class="dot dot-move"></i> Legal move</span>
+            <span><i class="dot dot-capture"></i> Capture</span>
+          </div>
+        </aside>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
