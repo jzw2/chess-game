@@ -1,5 +1,5 @@
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
-import { getControlBreakdown, getControlColor, getMoveControlBreakdown, getSquareAttackers, getSquareControl, type ControlBreakdown, type SquareAttackers, type SquareControl } from './space';
+import { getControlBreakdown, getControlChanges, getControlColor, getMoveControlPreview, getSquareAttackers, getSquareControl, type ControlBreakdown, type SquareAttackers, type SquareControl, type SquareControlChange } from './space';
 import { findTactics, type Tactic } from './tactics';
 import './style.css';
 
@@ -18,6 +18,7 @@ const resetButton = getRequiredElement<HTMLButtonElement>('#reset');
 const spaceToggle = getRequiredElement<HTMLButtonElement>('#space-toggle');
 const spaceLegend = getRequiredElement<HTMLDivElement>('#space-legend');
 const spacePreviewLabel = getRequiredElement<HTMLParagraphElement>('#space-preview-label');
+const spacePreviewHint = getRequiredElement<HTMLParagraphElement>('#space-preview-hint');
 const spaceEitherSummary = getRequiredElement<HTMLTableRowElement>('#space-either-summary');
 const spaceWhiteSummary = getRequiredElement<HTMLTableRowElement>('#space-white-summary');
 const spaceBlackSummary = getRequiredElement<HTMLTableRowElement>('#space-black-summary');
@@ -38,6 +39,7 @@ let showSpace = false;
 let inspectOnly = false;
 let inspectedSquare: Square | null = null;
 let previewSquare: Square | null = null;
+let previewChanges: ReadonlyMap<Square, SquareControlChange> | null = null;
 
 const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
 const pieceSymbols: Record<Color, Record<PieceSymbol, string>> = {
@@ -51,11 +53,15 @@ function updateSpaceSummary(control: ReadonlyMap<Square, SquareControl> | null =
     : null;
   spaceLegend.hidden = !showSpace && !preview;
   spacePreviewLabel.hidden = !preview;
+  spacePreviewHint.hidden = !preview;
+  previewChanges = null;
   if (!showSpace && !preview) return;
 
   if (preview) spacePreviewLabel.textContent = `Preview ${preview.from} → ${preview.to}`;
-  const current = getControlBreakdown(game, control ?? getSquareControl(game));
-  const future = preview ? getMoveControlBreakdown(game, preview.from, preview.to) : null;
+  const currentControl = control ?? getSquareControl(game);
+  const current = getControlBreakdown(game, currentControl);
+  const future = preview ? getMoveControlPreview(game, preview.from, preview.to) : null;
+  if (future) previewChanges = getControlChanges(currentControl, future.control);
   const fields = ['total', 'empty', 'pawns', 'pieces'] as const;
   const updateRow = (row: HTMLTableRowElement, counts: ControlBreakdown, next?: ControlBreakdown) => {
     fields.forEach((field, index) => {
@@ -75,9 +81,52 @@ function updateSpaceSummary(control: ReadonlyMap<Square, SquareControl> | null =
       }
     });
   };
-  updateRow(spaceEitherSummary, current.either, future?.either);
-  updateRow(spaceWhiteSummary, current.white, future?.white);
-  updateRow(spaceBlackSummary, current.black, future?.black);
+  updateRow(spaceEitherSummary, current.either, future?.breakdown.either);
+  updateRow(spaceWhiteSummary, current.white, future?.breakdown.white);
+  updateRow(spaceBlackSummary, current.black, future?.breakdown.black);
+}
+
+function updatePreviewHighlights(): void {
+  boardElement.querySelectorAll<HTMLButtonElement>('.square').forEach((button) => {
+    button.querySelector('.space-preview-outline')?.remove();
+    button.querySelector('.space-preview-badges')?.remove();
+    const change = previewChanges?.get(button.dataset.square as Square);
+    const baseLabel = button.dataset.baseLabel ?? '';
+    const baseTitle = button.dataset.baseTitle ?? '';
+
+    if (!change) {
+      button.setAttribute('aria-label', baseLabel);
+      if (baseTitle) button.title = baseTitle;
+      else button.removeAttribute('title');
+      return;
+    }
+
+    const gains = change.white > 0 || change.black > 0;
+    const losses = change.white < 0 || change.black < 0;
+    const outline = document.createElement('span');
+    outline.className = `space-preview-outline ${gains && losses ? 'mixed' : gains ? 'increase' : 'decrease'}`;
+    outline.setAttribute('aria-hidden', 'true');
+    button.append(outline);
+
+    const badges = document.createElement('span');
+    badges.className = 'space-preview-badges';
+    badges.setAttribute('aria-hidden', 'true');
+    const descriptions: string[] = [];
+    for (const color of ['white', 'black'] as const) {
+      const delta = change[color];
+      if (!delta) continue;
+      const value = delta > 0 ? `+${delta}` : String(delta);
+      const badge = document.createElement('span');
+      badge.className = `space-preview-badge ${color}`;
+      badge.textContent = value;
+      badges.append(badge);
+      descriptions.push(`${color === 'white' ? 'White' : 'Black'} ${value}`);
+    }
+    button.append(badges);
+    const description = `preview change: ${descriptions.join(', ')}`;
+    button.setAttribute('aria-label', `${baseLabel}, ${description}`);
+    button.title = baseTitle ? `${baseTitle}; ${description}` : description;
+  });
 }
 
 function setPreview(square: Square | null): void {
@@ -85,6 +134,7 @@ function setPreview(square: Square | null): void {
   if (previewSquare === square) return;
   previewSquare = square;
   updateSpaceSummary();
+  updatePreviewHighlights();
 }
 
 function renderBoard(): void {
@@ -119,7 +169,8 @@ function renderBoard(): void {
         : '';
       const inspectionDescription = square === inspectedSquare ? ', inspected square'
         : isWhiteAttacker || isBlackAttacker ? `, attacks ${inspectedSquare}` : '';
-      button.setAttribute('aria-label', `${square}${piece ? `, ${piece.color === 'w' ? 'white' : 'black'} ${piece.type}` : ''}${controlDescription}${inspectionDescription}`);
+      button.dataset.baseLabel = `${square}${piece ? `, ${piece.color === 'w' ? 'white' : 'black'} ${piece.type}` : ''}${controlDescription}${inspectionDescription}`;
+      button.setAttribute('aria-label', button.dataset.baseLabel);
 
       if (square === inspectedSquare) button.classList.add('inspected');
       if (isWhiteAttacker) button.classList.add('inspector-white-attacker');
@@ -127,6 +178,7 @@ function renderBoard(): void {
       if (control) {
         button.title = `White: ${squareControl?.white ?? 0}, Black: ${squareControl?.black ?? 0}`;
       }
+      button.dataset.baseTitle = button.title;
       if (squareControl) {
         const side = squareControl.white && squareControl.black ? 'contested'
           : squareControl.white ? 'white' : 'black';
@@ -171,6 +223,7 @@ function renderBoard(): void {
     });
   });
 
+  updatePreviewHighlights();
   if (focusedSquare) {
     boardElement.querySelector<HTMLButtonElement>(`[data-square="${focusedSquare}"]`)?.focus({ preventScroll: true });
   }

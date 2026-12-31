@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Chess } from 'chess.js';
-import { getControlBreakdown, getControlColor, getMoveControlBreakdown, getSquareAttackers, getSquareControl } from '../src/space.ts';
+import { getControlBreakdown, getControlChanges, getControlColor, getMoveControlPreview, getSquareAttackers, getSquareControl } from '../src/space.ts';
 
 test('shows pawn diagonals, contested squares, and excludes pawn advances', () => {
   const game = new Chess('k7/8/2p5/8/2P5/8/8/7K w - - 0 1');
@@ -100,7 +100,9 @@ test('previews normal moves, castling, en passant, and queen promotion without c
     const game = new Chess(before);
     const expected = new Chess(after);
     const original = { fen: game.fen(), history: game.history() };
-    assert.deepEqual(getMoveControlBreakdown(game, from, to), getControlBreakdown(expected, getSquareControl(expected)));
+    const preview = getMoveControlPreview(game, from, to);
+    assert.deepEqual(preview.control, getSquareControl(expected));
+    assert.deepEqual(preview.breakdown, getControlBreakdown(expected, getSquareControl(expected)));
     assert.deepEqual({ fen: game.fen(), history: game.history() }, original);
   }
 });
@@ -110,10 +112,39 @@ test('preview leaves an existing game and its history unchanged', () => {
   game.move('e4');
   game.move('e5');
   const before = { fen: game.fen(), history: game.history() };
-  getMoveControlBreakdown(game, 'g1', 'f3');
+  getMoveControlPreview(game, 'g1', 'f3');
   assert.deepEqual({ fen: game.fen(), history: game.history() }, before);
-  assert.throws(() => getMoveControlBreakdown(game, 'g1', 'g5'));
+  assert.throws(() => getMoveControlPreview(game, 'g1', 'g5'));
   assert.deepEqual({ fen: game.fen(), history: game.history() }, before);
+});
+
+test('finds gains and losses for each side, including changes on contested squares', () => {
+  const current = new Map([
+    ['e4', { white: 2, black: 1 }],
+    ['b3', { white: 1, black: 0 }],
+    ['c3', { white: 1, black: 1 }],
+  ]);
+  const future = new Map([
+    ['e4', { white: 1, black: 3 }],
+    ['a1', { white: 0, black: 1 }],
+    ['c3', { white: 1, black: 1 }],
+  ]);
+  const changes = getControlChanges(current, future);
+  assert.deepEqual(changes.get('e4'), { white: -1, black: 2 });
+  assert.deepEqual(changes.get('b3'), { white: -1, black: 0 });
+  assert.deepEqual(changes.get('a1'), { white: 0, black: 1 });
+  assert.equal(changes.has('c3'), false);
+  assert.equal(changes.size, 3);
+});
+
+test('identifies changed squares without playing the previewed move', () => {
+  const game = new Chess();
+  const before = game.fen();
+  const changes = getControlChanges(getSquareControl(game), getMoveControlPreview(game, 'e2', 'e4').control);
+  assert.deepEqual(changes.get('d5'), { white: 1, black: 0 });
+  assert.deepEqual(changes.get('f5'), { white: 1, black: 0 });
+  assert.deepEqual(changes.get('a6'), { white: 1, black: 0 });
+  assert.equal(game.fen(), before);
 });
 
 test('intensifies shading and blends toward the side with more control', () => {

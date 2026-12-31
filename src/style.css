@@ -183,6 +183,47 @@ h1 {
   background: transparent;
 }
 
+.space-preview-outline {
+  position: absolute;
+  z-index: 2;
+  inset: 2px;
+  border: 2px solid #61d48c;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+.space-preview-outline.decrease {
+  border-color: #ff7770;
+}
+
+.space-preview-outline.mixed {
+  border-color: #f4cb60;
+}
+
+.space-preview-badges {
+  position: absolute;
+  z-index: 4;
+  right: 1px;
+  bottom: 1px;
+  display: flex;
+  gap: 1px;
+  pointer-events: none;
+}
+
+.space-preview-badge {
+  padding: 2px;
+  border-radius: 2px;
+  color: #fff;
+  background: #1857ae;
+  font-size: clamp(0.5rem, 1.4cqw, 0.65rem);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.space-preview-badge.black {
+  background: #a42626;
+}
+
 .piece {
   position: relative;
   z-index: 1;

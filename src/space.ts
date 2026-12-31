@@ -1,6 +1,7 @@
 import { Chess, SQUARES, type Square } from 'chess.js';
 
 export type SquareControl = { white: number; black: number };
+export type SquareControlChange = { white: number; black: number };
 export type SquareAttackers = { white: Square[]; black: Square[] };
 export type ControlBreakdown = { total: number; empty: number; pawns: number; pieces: number };
 
@@ -51,10 +52,26 @@ export function getControlBreakdown(
   return breakdown;
 }
 
-export function getMoveControlBreakdown(game: Chess, from: Square, to: Square) {
+export function getMoveControlPreview(game: Chess, from: Square, to: Square) {
   const preview = new Chess(game.fen());
   preview.move({ from, to, promotion: 'q' });
-  return getControlBreakdown(preview, getSquareControl(preview));
+  const control = getSquareControl(preview);
+  return { control, breakdown: getControlBreakdown(preview, control) };
+}
+
+export function getControlChanges(
+  current: ReadonlyMap<Square, SquareControl>,
+  future: ReadonlyMap<Square, SquareControl>,
+): Map<Square, SquareControlChange> {
+  const changes = new Map<Square, SquareControlChange>();
+  for (const square of SQUARES) {
+    const before = current.get(square);
+    const after = future.get(square);
+    const white = (after?.white ?? 0) - (before?.white ?? 0);
+    const black = (after?.black ?? 0) - (before?.black ?? 0);
+    if (white || black) changes.set(square, { white, black });
+  }
+  return changes;
 }
 
 export function getControlColor({ white, black }: SquareControl): string {
