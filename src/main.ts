@@ -1,4 +1,5 @@
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
+import { getControlColor, getSquareControl } from './space';
 import { findTactics, type Tactic } from './tactics';
 import './style.css';
 
@@ -14,6 +15,8 @@ const boardElement = getRequiredElement<HTMLDivElement>('#board');
 const statusElement = getRequiredElement<HTMLHeadingElement>('#status');
 const lastMoveElement = getRequiredElement<HTMLParagraphElement>('#last-move');
 const resetButton = getRequiredElement<HTMLButtonElement>('#reset');
+const spaceToggle = getRequiredElement<HTMLButtonElement>('#space-toggle');
+const spaceLegend = getRequiredElement<HTMLDivElement>('#space-legend');
 const tacticsSummary = getRequiredElement<HTMLParagraphElement>('#tactics-summary');
 const tacticsList = getRequiredElement<HTMLUListElement>('#tactics-list');
 
@@ -22,6 +25,7 @@ let selectedSquare: Square | null = null;
 let legalMoves: Move[] = [];
 let tactics: Tactic[] = [];
 let selectedTactic: number | null = null;
+let showSpace = false;
 
 const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
 const pieceSymbols: Record<Color, Record<PieceSymbol, string>> = {
@@ -30,8 +34,10 @@ const pieceSymbols: Record<Color, Record<PieceSymbol, string>> = {
 };
 
 function renderBoard(): void {
+  boardElement.classList.toggle('space-view', showSpace);
   boardElement.innerHTML = '';
   const board = game.board();
+  const control = showSpace ? getSquareControl(game) : null;
 
   board.forEach((rank, rankIndex) => {
     rank.forEach((piece, fileIndex) => {
@@ -39,12 +45,25 @@ function renderBoard(): void {
       const button = document.createElement('button');
       const isLight = (rankIndex + fileIndex) % 2 === 0;
       const move = legalMoves.find((candidate) => candidate.to === square);
+      const squareControl = control?.get(square);
 
       button.type = 'button';
       button.className = `square ${isLight ? 'light' : 'dark'}`;
       button.setAttribute('role', 'gridcell');
-      button.setAttribute('aria-label', `${square}${piece ? `, ${piece.color === 'w' ? 'white' : 'black'} ${piece.type}` : ''}`);
+      const controlDescription = control
+        ? `, white control: ${squareControl?.white ?? 0}, black control: ${squareControl?.black ?? 0}`
+        : '';
+      button.setAttribute('aria-label', `${square}${piece ? `, ${piece.color === 'w' ? 'white' : 'black'} ${piece.type}` : ''}${controlDescription}`);
 
+      if (control) {
+        button.title = `White: ${squareControl?.white ?? 0}, Black: ${squareControl?.black ?? 0}`;
+      }
+      if (squareControl) {
+        const side = squareControl.white && squareControl.black ? 'contested'
+          : squareControl.white ? 'white' : 'black';
+        button.classList.add(`space-${side}`);
+        button.style.setProperty('--space-color', getControlColor(squareControl));
+      }
       if (square === selectedSquare) {
         button.classList.add('selected');
       }
@@ -181,6 +200,12 @@ function resetGame(): void {
 }
 
 resetButton.addEventListener('click', resetGame);
+spaceToggle.addEventListener('click', () => {
+  showSpace = !showSpace;
+  spaceToggle.setAttribute('aria-pressed', String(showSpace));
+  spaceLegend.hidden = !showSpace;
+  renderBoard();
+});
 updateStatus();
 updateTactics();
 renderBoard();

@@ -18,6 +18,7 @@ The goal is to make tactical relationships on the board easier to see without ch
 - Last move display and a button to start a new game.
 - Automatic promotion to a queen.
 - Automatic fork, pin, and skewer indicators for both sides. Select a pattern to highlight the attacking piece and its targets; the indicators update after every move.
+- A space viewer that replaces the checkerboard with a neutral background, showing White's control in blue and Black's in red. Darker shading indicates more controlling pieces; squares controlled by both sides blend the colors in proportion to their control. Hover over a square for the counts. It shows attacked and defended squares, including attacks by pinned pieces and pawn diagonals, rather than legal moves or pawn advances.
 
 The indicators describe potential patterns, not guaranteed winning moves. Pins and skewers use standard approximate piece values; lines involving equally valued pieces are not reported.
 
@@ -36,6 +37,6 @@ Build and type-check the app with:
 nix develop -c npm run build
 ```
 
-Run the tactical detection tests with `nix develop -c npm test`, or a single test file with `nix develop -c node --experimental-strip-types --test tests/tactics.test.mjs`.
+Run the tests with `nix develop -c npm test`, or a single test file with `nix develop -c node --experimental-strip-types --test tests/space.test.mjs`.
 
 Pushes to `master` deploy the app to GitHub Pages.

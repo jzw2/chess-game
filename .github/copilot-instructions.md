@@ -14,13 +14,13 @@ Run application commands inside the flake environment:
 
 - `nix develop -c npm run dev` starts the Vite development server.
 - `nix develop -c npm run build` type-checks and creates the production bundle.
-- `nix develop -c npm test` runs the tactical detection tests; use `nix develop -c node --experimental-strip-types --test tests/tactics.test.mjs` for a single test file.
+- `nix develop -c npm test` runs the tests; use `nix develop -c node --experimental-strip-types --test tests/space.test.mjs` for a single test file.
 - `nix develop -c npx tsc --noEmit` runs the TypeScript type-check without emitting files.
 - `nix develop -c npm run preview` serves the production bundle locally.
 
 ## Architecture and conventions
 
-The app is a small vanilla TypeScript frontend. `src/main.ts` owns the game state and DOM rendering, `src/tactics.ts` detects tactical patterns, and `src/style.css` owns the responsive board and page styling. `chess.js` is the rules engine: use it for legal moves, turn state, captures, check, checkmate, and draw detection rather than duplicating chess rules in the UI.
+The app is a small vanilla TypeScript frontend. `src/main.ts` owns the game state and DOM rendering, `src/tactics.ts` detects tactical patterns, `src/space.ts` calculates square control, and `src/style.css` owns the responsive board and page styling. `chess.js` is the rules engine: use it for legal moves, attacks, turn state, captures, check, checkmate, and draw detection rather than duplicating chess rules in the UI. Space view uses blue for White and red for Black, blending and intensifying colors by the number of attacking pieces; it indicates attacks and defenses, not legal moves.
 
 The board is rendered as a grid of buttons from the current `Chess` position. User interaction is selection-first: select a piece belonging to the current player, highlight the legal destinations, then make a move by selecting a highlighted square. Keep DOM lookups strict and fail explicitly when required elements are missing.
 

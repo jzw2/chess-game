@@ -22,6 +22,13 @@
             <h2 id="status">White to move</h2>
             <p id="last-move" class="last-move">No moves yet</p>
             <button id="reset" type="button">New game</button>
+            <button id="space-toggle" type="button" aria-pressed="false" aria-controls="board">Space viewer</button>
+            <div id="space-legend" class="space-legend" hidden>
+              <span><i class="dot dot-white-control"></i> White's control</span>
+              <span><i class="dot dot-black-control"></i> Black's control</span>
+              <span><i class="dot dot-contested"></i> Shared control (mixed color)</span>
+              <p>Stronger shading means more controlling pieces. Hover over a square for counts. Shows attacks and defenses, not legal moves.</p>
+            </div>
           </div>
           <section class="tactics-card" aria-labelledby="tactics-heading">
             <p class="eyebrow">Position insights</p>
