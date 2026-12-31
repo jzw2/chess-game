@@ -106,6 +106,14 @@ h1 {
   background: #9a6847;
 }
 
+.square.tactic-attacker {
+  box-shadow: inset 0 0 0 4px #147a86;
+}
+
+.square.tactic-target {
+  box-shadow: inset 0 0 0 4px #b33a32;
+}
+
 .square.move-target::after,
 .square.capture-target::after {
   position: absolute;
@@ -148,11 +156,49 @@ h1 {
 }
 
 .status-card,
+.tactics-card,
 .legend {
   padding: 1.5rem;
   border: 1px solid rgba(234, 216, 183, 0.12);
   border-radius: 0.75rem;
   background: rgba(41, 56, 65, 0.72);
+}
+
+.tactics-summary,
+.tactics-hint {
+  color: #aab4bb;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.tactics-hint {
+  margin: 0.75rem 0 0;
+}
+
+.tactics-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tactic-button {
+  width: 100%;
+  padding: 0.65rem;
+  border: 1px solid rgba(234, 216, 183, 0.2);
+  border-radius: 0.4rem;
+  color: #f5f1e8;
+  background: #18272f;
+  cursor: pointer;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.tactic-button[aria-pressed="true"] {
+  border-color: #69c5c6;
+  background: #24434a;
 }
 
 h2 {
@@ -200,6 +246,16 @@ h2 {
 .dot-capture {
   border: 2px solid rgba(156, 54, 48, 0.72);
   background: transparent;
+}
+
+.dot-attacker,
+.dot-target {
+  border: 2px solid #69c5c6;
+  background: transparent;
+}
+
+.dot-target {
+  border-color: #ef7168;
 }
 
 @media (max-width: 820px) {

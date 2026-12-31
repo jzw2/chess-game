@@ -23,9 +23,18 @@
             <p id="last-move" class="last-move">No moves yet</p>
             <button id="reset" type="button">New game</button>
           </div>
+          <section class="tactics-card" aria-labelledby="tactics-heading">
+            <p class="eyebrow">Position insights</p>
+            <h2 id="tactics-heading">Tactics</h2>
+            <p id="tactics-summary" class="tactics-summary" aria-live="polite"></p>
+            <ul id="tactics-list" class="tactics-list"></ul>
+            <p class="tactics-hint">Select an insight to highlight the pieces. These are potential patterns, not guaranteed wins.</p>
+          </section>
           <div class="legend">
             <span><i class="dot dot-move"></i> Legal move</span>
             <span><i class="dot dot-capture"></i> Capture</span>
+            <span><i class="dot dot-attacker"></i> Attacking piece</span>
+            <span><i class="dot dot-target"></i> Tactical target</span>
           </div>
         </aside>
       </section>
