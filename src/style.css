@@ -93,6 +93,15 @@ h1 {
   transition: filter 120ms ease;
 }
 
+.square.draggable {
+  cursor: grab;
+  touch-action: none;
+}
+
+.square.drag-source .piece {
+  visibility: hidden;
+}
+
 .square:hover,
 .square.selected {
   filter: brightness(1.18);
@@ -233,6 +242,20 @@ h1 {
   user-select: none;
 }
 
+.piece-image {
+  width: 84%;
+  height: 84%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.drag-piece {
+  position: fixed;
+  z-index: 10;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
 .white-piece {
   color: #fff8e8;
   text-shadow: 0 2px 1px rgba(16, 24, 32, 0.65);
@@ -351,6 +374,23 @@ h2 {
 #inspect-toggle[aria-pressed="true"] {
   border-color: #69c5c6;
   background: #24434a;
+}
+
+.piece-style-label {
+  display: block;
+  margin: 1rem 0 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+#piece-style {
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid #72818a;
+  border-radius: 0.4rem;
+  color: #f5f1e8;
+  background: #18272f;
+  font: inherit;
 }
 
 .space-legend:not([hidden]) {

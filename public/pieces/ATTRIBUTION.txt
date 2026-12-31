@@ -1,0 +1,20 @@
+These unmodified SVGs are from Lichess:
+https://github.com/lichess-org/lila/tree/eb421c6637bcf4ec25c6ecc79421f9e3f3ca39b9/public/piece
+Lichess license information:
+https://github.com/lichess-org/lila/blob/eb421c6637bcf4ec25c6ecc79421f9e3f3ca39b9/COPYING.md
+
+Cburnett: Colin M.L. Burnett, GNU General Public License version 2 or later.
+https://en.wikipedia.org/wiki/User:Cburnett
+See LICENSE-cburnett.txt.
+
+Chessnut: Copyright 2015 Alexis Luengas, Apache License 2.0.
+https://github.com/LexLuengas/chessnut-pieces
+See COPYRIGHT-chessnut.txt and LICENSE-chessnut.txt.
+
+Fantasy: Copyright Maurizio Monge, MIT License.
+https://github.com/maurimo/chess-art
+See LICENSE-fantasy.txt.
+
+RhosGFX: RhosGFX, CC0 1.0.
+https://rhosgfx.itch.io/
+See LICENSE-rhosgfx.txt.

@@ -11,7 +11,7 @@
       <section class="hero">
         <p class="eyebrow">Two-player browser chess</p>
         <h1>Make your move.</h1>
-        <p class="intro">Click a piece, then choose a highlighted square.</p>
+        <p class="intro">Drag a piece, or click it and then choose a highlighted square.</p>
       </section>
 
       <section class="game-layout" aria-label="Chess game">
@@ -23,6 +23,14 @@
             <p id="last-move" class="last-move">No moves yet</p>
             <button id="reset" type="button">New game</button>
             <button id="space-toggle" type="button" aria-pressed="false" aria-controls="board">Space viewer</button>
+            <label class="piece-style-label" for="piece-style">Piece style</label>
+            <select id="piece-style">
+              <option value="cburnett">Traditional (Cburnett)</option>
+              <option value="symbols">Classic symbols</option>
+              <option value="chessnut">Chessnut</option>
+              <option value="fantasy">Fantasy</option>
+              <option value="rhosgfx">RhosGFX</option>
+            </select>
             <div id="space-legend" class="space-legend" hidden>
               <p id="space-preview-label" class="space-preview-label" aria-live="polite" hidden></p>
               <p id="space-preview-hint" hidden>Green/red outlines: gain/loss (gold: both). Blue/red badges match the table dots.</p>

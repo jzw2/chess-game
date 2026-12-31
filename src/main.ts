@@ -16,6 +16,7 @@ const statusElement = getRequiredElement<HTMLHeadingElement>('#status');
 const lastMoveElement = getRequiredElement<HTMLParagraphElement>('#last-move');
 const resetButton = getRequiredElement<HTMLButtonElement>('#reset');
 const spaceToggle = getRequiredElement<HTMLButtonElement>('#space-toggle');
+const pieceStyleSelect = getRequiredElement<HTMLSelectElement>('#piece-style');
 const spaceLegend = getRequiredElement<HTMLDivElement>('#space-legend');
 const spacePreviewLabel = getRequiredElement<HTMLParagraphElement>('#space-preview-label');
 const spacePreviewHint = getRequiredElement<HTMLParagraphElement>('#space-preview-hint');
@@ -40,6 +41,22 @@ let inspectOnly = false;
 let inspectedSquare: Square | null = null;
 let previewSquare: Square | null = null;
 let previewChanges: ReadonlyMap<Square, SquareControlChange> | null = null;
+const pieceStyles = new Set(['cburnett', 'symbols', 'chessnut', 'fantasy', 'rhosgfx']);
+let pieceStyle = 'cburnett';
+try {
+  const savedStyle = localStorage.getItem('chess-piece-style');
+  if (savedStyle && pieceStyles.has(savedStyle)) pieceStyle = savedStyle;
+} catch {
+  // Storage may be unavailable in private or restricted browsing.
+}
+pieceStyleSelect.value = pieceStyle;
+let drag: {
+  pointerId: number;
+  from: Square;
+  startX: number;
+  startY: number;
+  ghost: HTMLElement | null;
+} | null = null;
 
 const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
 const pieceSymbols: Record<Color, Record<PieceSymbol, string>> = {
@@ -188,6 +205,9 @@ function renderBoard(): void {
       if (square === selectedSquare) {
         button.classList.add('selected');
       }
+      if (!inspectOnly && piece?.color === game.turn()) {
+        button.classList.add('draggable');
+      }
       if (move) {
         button.classList.add(move.captured ? 'capture-target' : 'move-target');
       }
@@ -201,9 +221,16 @@ function renderBoard(): void {
       }
 
       if (piece) {
-        const pieceElement = document.createElement('span');
+        const pieceElement = pieceStyle === 'symbols' ? document.createElement('span') : document.createElement('img');
         pieceElement.className = `piece ${piece.color === 'w' ? 'white-piece' : 'black-piece'}`;
-        pieceElement.textContent = pieceSymbols[piece.color][piece.type];
+        if (pieceElement instanceof HTMLImageElement) {
+          pieceElement.classList.add('piece-image');
+          pieceElement.src = `${import.meta.env.BASE_URL}pieces/${pieceStyle}/${piece.color}${piece.type.toUpperCase()}.svg`;
+          pieceElement.alt = '';
+          pieceElement.draggable = false;
+        } else {
+          pieceElement.textContent = pieceSymbols[piece.color][piece.type];
+        }
         pieceElement.setAttribute('aria-hidden', 'true');
         button.append(pieceElement);
       }
@@ -230,6 +257,7 @@ function renderBoard(): void {
 }
 
 function handleSquareClick(square: Square): void {
+  clearDrag();
   previewSquare = null;
   inspectedSquare = square;
   if (inspectOnly) {
@@ -257,6 +285,78 @@ function handleSquareClick(square: Square): void {
 
   renderBoard();
 }
+
+function squareAtPoint(x: number, y: number): Square | null {
+  const square = document.elementFromPoint(x, y)?.closest<HTMLButtonElement>('.square');
+  return square && boardElement.contains(square) ? square.dataset.square as Square : null;
+}
+
+function clearDrag(): void {
+  if (!drag) return;
+  const wasDragging = !!drag.ghost;
+  drag.ghost?.remove();
+  boardElement.querySelector('.drag-source')?.classList.remove('drag-source');
+  if (boardElement.hasPointerCapture(drag.pointerId)) boardElement.releasePointerCapture(drag.pointerId);
+  drag = null;
+  if (wasDragging) setPreview(null);
+}
+
+boardElement.addEventListener('pointerdown', (event) => {
+  if (drag || inspectOnly || !event.isPrimary || event.button !== 0) return;
+  const square = (event.target as Element).closest<HTMLButtonElement>('.square');
+  const from = square?.dataset.square as Square | undefined;
+  if (!from || game.get(from)?.color !== game.turn()) return;
+  drag = { pointerId: event.pointerId, from, startX: event.clientX, startY: event.clientY, ghost: null };
+});
+
+window.addEventListener('pointermove', (event) => {
+  if (!drag || event.pointerId !== drag.pointerId) return;
+  if (!drag.ghost) {
+    if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 6) return;
+    boardElement.setPointerCapture(event.pointerId);
+    selectedSquare = drag.from;
+    legalMoves = game.moves({ square: drag.from, verbose: true });
+    inspectedSquare = drag.from;
+    previewSquare = null;
+    renderBoard();
+
+    const source = boardElement.querySelector<HTMLButtonElement>(`[data-square="${drag.from}"]`)!;
+    const piece = source.querySelector<HTMLElement>('.piece')!;
+    const ghost = piece.cloneNode(true) as HTMLElement;
+    ghost.classList.add('drag-piece');
+    ghost.style.fontSize = getComputedStyle(piece).fontSize;
+    if (piece instanceof HTMLImageElement) {
+      const bounds = piece.getBoundingClientRect();
+      ghost.style.width = `${bounds.width}px`;
+      ghost.style.height = `${bounds.height}px`;
+    }
+    document.body.append(ghost);
+    source.classList.add('drag-source');
+    drag.ghost = ghost;
+  }
+
+  drag.ghost.style.left = `${event.clientX}px`;
+  drag.ghost.style.top = `${event.clientY}px`;
+  const target = squareAtPoint(event.clientX, event.clientY);
+  setPreview(target && legalMoves.some((move) => move.to === target) ? target : null);
+});
+
+window.addEventListener('pointerup', (event) => {
+  if (!drag || event.pointerId !== drag.pointerId) return;
+  const wasDragging = !!drag.ghost;
+  const target = wasDragging ? squareAtPoint(event.clientX, event.clientY) : null;
+  const canMove = target && selectedSquare === drag.from && legalMoves.some((move) => move.to === target);
+  clearDrag();
+  if (canMove) handleSquareClick(target);
+});
+
+window.addEventListener('pointercancel', (event) => {
+  if (!drag || event.pointerId !== drag.pointerId) return;
+  clearDrag();
+});
+
+window.addEventListener('blur', clearDrag);
+boardElement.addEventListener('dragstart', (event) => event.preventDefault());
 
 function makeMove(from: Square, to: Square): void {
   const move = game.move({ from, to, promotion: 'q' });
@@ -319,6 +419,7 @@ function updateTactics(): void {
     button.textContent = describeTactic(tactic);
     button.setAttribute('aria-pressed', String(index === selectedTactic));
     button.addEventListener('click', () => {
+      clearDrag();
       selectedTactic = selectedTactic === index ? null : index;
       tacticsList.querySelectorAll('button').forEach((entry, entryIndex) => {
         entry.setAttribute('aria-pressed', String(entryIndex === selectedTactic));
@@ -347,6 +448,7 @@ function updateStatus(): void {
 }
 
 function resetGame(): void {
+  clearDrag();
   game.reset();
   previewSquare = null;
   selectedSquare = null;
@@ -360,6 +462,7 @@ function resetGame(): void {
 
 resetButton.addEventListener('click', resetGame);
 inspectToggle.addEventListener('click', () => {
+  clearDrag();
   previewSquare = null;
   inspectOnly = !inspectOnly;
   inspectToggle.setAttribute('aria-pressed', String(inspectOnly));
@@ -370,8 +473,20 @@ inspectToggle.addEventListener('click', () => {
   renderBoard();
 });
 spaceToggle.addEventListener('click', () => {
+  clearDrag();
   showSpace = !showSpace;
   spaceToggle.setAttribute('aria-pressed', String(showSpace));
+  renderBoard();
+});
+pieceStyleSelect.addEventListener('change', () => {
+  if (!pieceStyles.has(pieceStyleSelect.value)) return;
+  clearDrag();
+  pieceStyle = pieceStyleSelect.value;
+  try {
+    localStorage.setItem('chess-piece-style', pieceStyle);
+  } catch {
+    // The style still applies for this session if storage is unavailable.
+  }
   renderBoard();
 });
 updateStatus();
